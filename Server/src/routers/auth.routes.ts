@@ -1,13 +1,12 @@
-import express from 'express'
-import { handleLogin, handleLogout, handleRegister } from '../controllers/auth.controller';
+import express from "express";
+import { handleLogin, handleLogout, handleMe, handleRegister } from "../controllers/auth.controller";
+import { authenticate } from "../middlewares/auth.middleware";
 
+const router = express.Router();
 
-const router = express.Router()
+router.post("/register", handleRegister);
+router.post("/login", handleLogin);
+router.post("/logout", handleLogout);
+router.get("/me", authenticate, handleMe);
 
-
-router.post('/register', handleRegister)
-router.post('/login', handleLogin)
-router.post('/logout', handleLogout)
-
-
-export default router
+export default router;

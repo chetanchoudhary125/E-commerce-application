@@ -1,9 +1,9 @@
 import bcrypt from "bcryptjs";
 import jwt from "jsonwebtoken";
+import { Prisma } from "../../generated/prisma/client";
 import { Role } from "../../generated/prisma/enums";
+import { env } from "../config/env";
 import { prisma } from "../config/prisma";
-
-const JWT_SECRET = process.env.JWT_ACCESS_SECRET as string;
 
 interface RegisterInput {
   name: string;
@@ -33,7 +33,10 @@ type AuthResult =
   | { ok: false; status: number; message: string };
 
 const signToken = (userId: string, role: Role) =>
-  jwt.sign({ id: userId, role }, JWT_SECRET, { expiresIn: "7d" });
+  jwt.sign({ id: userId, role }, env.JWT_ACCESS_SECRET, {
+    expiresIn: "7d",
+    algorithm: "HS256",
+  });
 
 export const registerUser = async ({
   name,
@@ -47,12 +50,19 @@ export const registerUser = async ({
 
   const passwordHash = await bcrypt.hash(password, 10);
 
-  const user = await prisma.user.create({
-    data: { name, email, passwordHash },
-    select: { id: true, name: true, email: true, role: true, createdAt: true },
-  });
+  try {
+    const user = await prisma.user.create({
+      data: { name, email, passwordHash },
+      select: { id: true, name: true, email: true, role: true, createdAt: true },
+    });
 
-  return { ok: true, user, token: signToken(user.id, user.role) };
+    return { ok: true, user, token: signToken(user.id, user.role) };
+  } catch (error) {
+    if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2002") {
+      return { ok: false, status: 409, message: "User already exists" };
+    }
+    throw error;
+  }
 };
 
 export const loginUser = async ({ email, password }: LoginInput): Promise<AuthResult> => {
@@ -64,6 +74,10 @@ export const loginUser = async ({ email, password }: LoginInput): Promise<AuthRe
   const isPasswordValid = await bcrypt.compare(password, user.passwordHash);
   if (!isPasswordValid) {
     return { ok: false, status: 401, message: "Invalid credentials" };
+  }
+
+  if (!user.isActive) {
+    return { ok: false, status: 403, message: "Account is inactive" };
   }
 
   const safeUser: SafeUser = {

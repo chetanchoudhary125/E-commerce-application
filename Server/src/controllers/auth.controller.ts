@@ -1,22 +1,34 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
-import { registerUser, loginUser } from "../services/Auth.service";
+import { env } from "../config/env";
+import { registerUser, loginUser } from "../services/auth.service";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters"),
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-  password: z.string().min(8, "Password must be at least 8 characters"),
+  password: z
+    .string()
+    .min(8, "Password must be at least 8 characters")
+    .max(72, "Password must be at most 72 characters"),
 });
 
 const loginSchema = z.object({
   email: z.string().trim().toLowerCase().email("Enter a valid email address"),
-  password: z.string().min(1, "Password is required"),
+  password: z
+    .string()
+    .min(1, "Password is required")
+    .max(72, "Password must be at most 72 characters"),
 });
 
-const COOKIE_OPTIONS = {
+const BASE_COOKIE_OPTIONS = {
   httpOnly: true,
-  secure: process.env.NODE_ENV === "production",
+  secure: env.NODE_ENV === "production",
   sameSite: "lax" as const,
+  path: "/",
+};
+
+const ACCESS_COOKIE_OPTIONS = {
+  ...BASE_COOKIE_OPTIONS,
   maxAge: 7 * 24 * 60 * 60 * 1000, // 7 days
 };
 
@@ -32,7 +44,7 @@ export const handleRegister = async (req: Request, res: Response) => {
       return res.status(result.status).json({ success: false, message: result.message });
     }
 
-    res.cookie("accessToken", result.token, COOKIE_OPTIONS);
+    res.cookie("accessToken", result.token, ACCESS_COOKIE_OPTIONS);
     return res
       .status(201)
       .json({ success: true, message: "Registered successfully", user: result.user });
@@ -54,7 +66,7 @@ export const handleLogin = async (req: Request, res: Response) => {
       return res.status(result.status).json({ success: false, message: result.message });
     }
 
-    res.cookie("accessToken", result.token, COOKIE_OPTIONS);
+    res.cookie("accessToken", result.token, ACCESS_COOKIE_OPTIONS);
     return res.status(200).json({ success: true, message: "Login successful", user: result.user });
   } catch (error) {
     console.error("Login error:", error);
@@ -63,10 +75,10 @@ export const handleLogin = async (req: Request, res: Response) => {
 };
 
 export const handleLogout = (_req: Request, res: Response) => {
-  res.clearCookie("accessToken", COOKIE_OPTIONS);
+  res.clearCookie("accessToken", BASE_COOKIE_OPTIONS);
   return res.status(200).json({ success: true, message: "Logged out" });
 };
 
-// export const handleMe = (req: Request, res: Response) => {
-//   return res.status(200).json({ success: true, user: req.user });
-// };
+export const handleMe = (req: Request, res: Response) => {
+  return res.status(200).json({ success: true, user: req.user });
+};
