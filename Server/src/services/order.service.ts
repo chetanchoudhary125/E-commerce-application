@@ -1,3 +1,4 @@
+import type { Prisma } from "../../generated/prisma/client";
 import type { OrderStatus } from "../../generated/prisma/enums";
 import { prisma } from "../config/prisma";
 import { AppError } from "../utils/appError";
@@ -26,6 +27,19 @@ const ALLOWED_TRANSITIONS: Record<OrderStatus, OrderStatus[]> = {
   DELIVERED: [],
   CANCELLED: [],
 };
+
+async function restoreOrderStock(
+  tx: Prisma.TransactionClient,
+  items: { productId: string; quantity: number }[],
+) {
+  const sorted = [...items].sort((a, b) => a.productId.localeCompare(b.productId));
+  for (const item of sorted) {
+    await tx.product.update({
+      where: { id: item.productId },
+      data: { stock: { increment: item.quantity } },
+    });
+  }
+}
 
 export const createOrder = async (userId: string, address: ShippingAddress) => {
   return prisma.$transaction(async (tx) => {
@@ -91,8 +105,16 @@ export const createOrder = async (userId: string, address: ShippingAddress) => {
   });
 };
 
-export const getMyOrders = async (userId: string, page: number, limit: number) => {
-  const where = { userId };
+export const getMyOrders = async (
+  userId: string,
+  page: number,
+  limit: number,
+  status?: OrderStatus,
+) => {
+  const where: Prisma.OrderWhereInput = {
+    userId,
+    ...(status ? { status } : {}),
+  };
 
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
@@ -119,6 +141,7 @@ export const getOrderById = async (userId: string, orderId: string, isAdmin: boo
       items: {
         include: { product: { select: orderProductSelect } },
       },
+      ...(isAdmin ? { user: { select: { id: true, name: true, email: true } } } : {}),
     },
   });
 
@@ -129,9 +152,57 @@ export const getOrderById = async (userId: string, orderId: string, isAdmin: boo
   return order;
 };
 
-export const getAllOrders = async (page: number, limit: number) => {
+export const cancelMyOrder = async (userId: string, orderId: string) => {
+  return prisma.$transaction(async (tx) => {
+    const order = await tx.order.findUnique({
+      where: { id: orderId },
+      include: { items: true },
+    });
+
+    if (!order || order.userId !== userId) {
+      throw new AppError(404, "Order not found");
+    }
+
+    if (order.status !== "PENDING" && order.status !== "CONFIRMED") {
+      throw new AppError(400, `Order cannot be cancelled once ${order.status.toLowerCase()}`);
+    }
+
+    await restoreOrderStock(tx, order.items);
+
+    return tx.order.update({
+      where: { id: orderId },
+      data: { status: "CANCELLED" },
+      include: {
+        items: {
+          include: { product: { select: orderProductSelect } },
+        },
+      },
+    });
+  });
+};
+
+export const getAllOrders = async (
+  page: number,
+  limit: number,
+  filters: { status?: OrderStatus; search?: string } = {},
+) => {
+  const where: Prisma.OrderWhereInput = {
+    ...(filters.status ? { status: filters.status } : {}),
+    ...(filters.search
+      ? {
+          OR: [
+            { id: { contains: filters.search, mode: "insensitive" } },
+            { shippingName: { contains: filters.search, mode: "insensitive" } },
+            { shippingPhone: { contains: filters.search } },
+            { user: { email: { contains: filters.search, mode: "insensitive" } } },
+          ],
+        }
+      : {}),
+  };
+
   const [orders, total] = await Promise.all([
     prisma.order.findMany({
+      where,
       include: {
         items: {
           include: { product: { select: orderProductSelect } },
@@ -142,10 +213,43 @@ export const getAllOrders = async (page: number, limit: number) => {
       skip: (page - 1) * limit,
       take: limit,
     }),
-    prisma.order.count(),
+    prisma.order.count({ where }),
   ]);
 
   return { orders, total, page, totalPages: Math.ceil(total / limit) };
+};
+
+export const getOrderStats = async () => {
+  const [grouped, revenueAgg] = await Promise.all([
+    prisma.order.groupBy({
+      by: ["status"],
+      _count: { _all: true },
+    }),
+    prisma.order.aggregate({
+      where: { status: { not: "CANCELLED" } },
+      _sum: { total: true },
+    }),
+  ]);
+
+  const statusCounts: Record<OrderStatus, number> = {
+    PENDING: 0,
+    CONFIRMED: 0,
+    SHIPPED: 0,
+    DELIVERED: 0,
+    CANCELLED: 0,
+  };
+
+  let totalOrders = 0;
+  for (const row of grouped) {
+    statusCounts[row.status] = row._count._all;
+    totalOrders += row._count._all;
+  }
+
+  return {
+    totalOrders,
+    totalRevenue: revenueAgg._sum.total ?? 0,
+    statusCounts,
+  };
 };
 
 export const updateOrderStatus = async (orderId: string, status: OrderStatus) => {
@@ -164,12 +268,7 @@ export const updateOrderStatus = async (orderId: string, status: OrderStatus) =>
     }
 
     if (status === "CANCELLED") {
-      for (const item of order.items) {
-        await tx.product.update({
-          where: { id: item.productId },
-          data: { stock: { increment: item.quantity } },
-        });
-      }
+      await restoreOrderStock(tx, order.items);
     }
 
     return tx.order.update({

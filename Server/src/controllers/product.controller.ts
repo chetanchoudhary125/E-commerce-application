@@ -3,10 +3,12 @@ import { z } from "zod";
 import {
   createProduct,
   deleteProduct,
+  getAdminProducts,
   getProductBySlug,
   getProducts,
   updateProduct,
 } from "../services/product.service";
+import { AppError } from "../utils/appError";
 import { parsePagination } from "../utils/pagination";
 import { getParam } from "../utils/params";
 
@@ -34,6 +36,17 @@ const updateProductSchema = productSchema
     message: "At least one field must be provided",
   });
 
+const productQuerySchema = z.object({
+  categoryId: z.string().trim().min(1).optional(),
+  categorySlug: z.string().trim().min(1).optional(),
+  search: z.string().trim().min(1).optional(),
+  minPrice: z.coerce.number().int().min(0).optional(),
+  maxPrice: z.coerce.number().int().min(0).optional(),
+  inStock: z.enum(["true", "false"]).optional(),
+  sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+  isActive: z.enum(["true", "false"]).optional(),
+});
+
 export const handleCreateProduct = async (req: Request, res: Response) => {
   const parsed = productSchema.safeParse(req.body);
   if (!parsed.success) {
@@ -46,16 +59,44 @@ export const handleCreateProduct = async (req: Request, res: Response) => {
 
 export const handleGetProducts = async (req: Request, res: Response) => {
   const { page, limit } = parsePagination(req.query, 12);
-  const categoryId =
-    typeof req.query.categoryId === "string" && req.query.categoryId.trim()
-      ? req.query.categoryId.trim()
-      : undefined;
-  const search =
-    typeof req.query.search === "string" && req.query.search.trim()
-      ? req.query.search.trim()
-      : undefined;
+  const parsed = productQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new AppError(400, "Invalid product query parameters");
+  }
 
-  const result = await getProducts({ page, limit, categoryId, search });
+  const { minPrice, maxPrice, inStock, isActive: _ignored, ...rest } = parsed.data;
+  if (minPrice !== undefined && maxPrice !== undefined && minPrice > maxPrice) {
+    throw new AppError(400, "minPrice cannot be greater than maxPrice");
+  }
+
+  const result = await getProducts({
+    page,
+    limit,
+    ...rest,
+    minPrice,
+    maxPrice,
+    inStock: inStock === "true" ? true : undefined,
+  });
+
+  return res.status(200).json({ success: true, ...result });
+};
+
+export const handleGetAdminProducts = async (req: Request, res: Response) => {
+  const { page, limit } = parsePagination(req.query, 20);
+  const parsed = productQuerySchema.safeParse(req.query);
+  if (!parsed.success) {
+    throw new AppError(400, "Invalid product query parameters");
+  }
+
+  const { inStock, isActive, ...rest } = parsed.data;
+  const result = await getAdminProducts({
+    page,
+    limit,
+    ...rest,
+    inStock: inStock === undefined ? undefined : inStock === "true",
+    isActive: isActive === undefined ? undefined : isActive === "true",
+  });
+
   return res.status(200).json({ success: true, ...result });
 };
 

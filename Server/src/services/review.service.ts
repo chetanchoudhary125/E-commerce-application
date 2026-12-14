@@ -52,6 +52,28 @@ export const getProductReviews = async (productId: string, page: number, limit: 
   return { reviews, total, page, totalPages: Math.ceil(total / limit) };
 };
 
+export const updateReview = async (
+  userId: string,
+  productId: string,
+  reviewId: string,
+  input: { rating?: number; comment?: string },
+) => {
+  const review = await prisma.review.findUnique({ where: { id: reviewId } });
+  if (!review || review.productId !== productId) {
+    throw new AppError(404, "Review not found");
+  }
+
+  if (review.userId !== userId) {
+    throw new AppError(403, "You can only edit your own review");
+  }
+
+  return prisma.review.update({
+    where: { id: reviewId },
+    data: input,
+    include: { user: { select: { id: true, name: true } } },
+  });
+};
+
 export const deleteReview = async (
   userId: string,
   productId: string,

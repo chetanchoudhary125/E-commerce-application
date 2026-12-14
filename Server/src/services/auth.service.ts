@@ -71,3 +71,33 @@ export const loginUser = async ({ email, password }: LoginInput) => {
 
   return { user: safeUser, token: signToken(user.id, user.role) };
 };
+
+export const updateProfile = async (userId: string, name: string) => {
+  return prisma.user.update({
+    where: { id: userId },
+    data: { name },
+    select: { id: true, name: true, email: true, role: true, createdAt: true },
+  });
+};
+
+export const changePassword = async (
+  userId: string,
+  currentPassword: string,
+  newPassword: string,
+) => {
+  const user = await prisma.user.findUnique({ where: { id: userId } });
+  if (!user) {
+    throw new AppError(404, "User not found");
+  }
+
+  const isCurrentValid = await bcrypt.compare(currentPassword, user.passwordHash);
+  if (!isCurrentValid) {
+    throw new AppError(400, "Current password is incorrect");
+  }
+
+  const passwordHash = await bcrypt.hash(newPassword, 10);
+  await prisma.user.update({
+    where: { id: userId },
+    data: { passwordHash },
+  });
+};

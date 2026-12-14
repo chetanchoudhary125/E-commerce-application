@@ -27,6 +27,14 @@ export const getCategories = async () => {
   return prisma.category.findMany({ orderBy: { name: "asc" } });
 };
 
+export const getCategoryBySlug = async (slug: string) => {
+  const category = await prisma.category.findUnique({ where: { slug } });
+  if (!category) {
+    throw new AppError(404, "Category not found");
+  }
+  return category;
+};
+
 export const updateCategory = async (id: string, input: Partial<CategoryInput>) => {
   const category = await prisma.category.findUnique({ where: { id } });
   if (!category) {

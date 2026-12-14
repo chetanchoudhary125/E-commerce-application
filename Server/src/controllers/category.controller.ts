@@ -4,6 +4,7 @@ import {
   createCategory,
   deleteCategory,
   getCategories,
+  getCategoryBySlug,
   updateCategory,
 } from "../services/category.service";
 import { getParam } from "../utils/params";
@@ -32,6 +33,12 @@ export const handleCreateCategory = async (req: Request, res: Response) => {
 export const handleGetCategories = async (_req: Request, res: Response) => {
   const categories = await getCategories();
   return res.status(200).json({ success: true, categories });
+};
+
+export const handleGetCategoryBySlug = async (req: Request, res: Response) => {
+  const slug = getParam(req.params.slug, "category slug");
+  const category = await getCategoryBySlug(slug);
+  return res.status(200).json({ success: true, category });
 };
 
 export const handleUpdateCategory = async (req: Request, res: Response) => {

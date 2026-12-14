@@ -10,6 +10,7 @@ import categoryRouter from "./routers/category.routes";
 import orderRouter from "./routers/order.routes";
 import productRouter from "./routers/product.routes";
 import reviewRouter from "./routers/review.routes";
+import userRouter from "./routers/user.routes";
 import wishlistRouter from "./routers/wishlist.routes";
 
 const app = express();
@@ -30,6 +31,7 @@ app.use("/api/products/:productId/reviews", reviewRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", orderRouter);
 app.use("/api/wishlist", wishlistRouter);
+app.use("/api/users", userRouter);
 
 app.use((_req, res) => {
   res.status(404).json({ success: false, message: "Route not found" });

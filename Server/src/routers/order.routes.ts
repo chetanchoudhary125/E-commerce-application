@@ -1,9 +1,11 @@
 import { Router } from "express";
 import {
+  handleCancelMyOrder,
   handleCheckout,
+  handleGetAllOrders,
   handleGetMyOrders,
   handleGetOrderById,
-  handleGetAllOrders,
+  handleGetOrderStats,
   handleUpdateOrderStatus,
 } from "../controllers/order.controller";
 import { requireAdmin } from "../middlewares/requireAdmin";
@@ -15,10 +17,11 @@ router.use(requireAuth);
 
 router.post("/", handleCheckout);
 router.get("/", handleGetMyOrders);
-// Must be registered before "/:id" — otherwise Express matches "admin"
-// against :id first and this route never gets reached.
+// Must be registered before "/:id" so "admin" is not matched as :id
+router.get("/admin/stats", requireAdmin, handleGetOrderStats);
 router.get("/admin/all", requireAdmin, handleGetAllOrders);
 router.get("/:id", handleGetOrderById);
+router.post("/:id/cancel", handleCancelMyOrder);
 router.patch("/:id/status", requireAdmin, handleUpdateOrderStatus);
 
 export default router;

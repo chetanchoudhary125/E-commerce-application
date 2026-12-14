@@ -1,7 +1,12 @@
 import type { Request, Response } from "express";
 import { z } from "zod";
 import { env } from "../config/env";
-import { loginUser, registerUser } from "../services/auth.service";
+import {
+  changePassword,
+  loginUser,
+  registerUser,
+  updateProfile,
+} from "../services/auth.service";
 
 const registerSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
@@ -18,6 +23,18 @@ const loginSchema = z.object({
     .string()
     .min(1, "Password is required")
     .max(72, "Password must be at most 72 characters"),
+});
+
+const updateProfileSchema = z.object({
+  name: z.string().trim().min(2, "Name must be at least 2 characters").max(100),
+});
+
+const changePasswordSchema = z.object({
+  currentPassword: z.string().min(1, "Current password is required").max(72),
+  newPassword: z
+    .string()
+    .min(8, "New password must be at least 8 characters")
+    .max(72, "New password must be at most 72 characters"),
 });
 
 const BASE_COOKIE_OPTIONS = {
@@ -71,4 +88,28 @@ export const handleLogout = (_req: Request, res: Response) => {
 
 export const handleMe = (req: Request, res: Response) => {
   return res.status(200).json({ success: true, user: req.user });
+};
+
+export const handleUpdateProfile = async (req: Request, res: Response) => {
+  const parsed = updateProfileSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, errors: parsed.error.issues });
+  }
+
+  const user = await updateProfile(req.user!.id, parsed.data.name);
+  return res.status(200).json({ success: true, user });
+};
+
+export const handleChangePassword = async (req: Request, res: Response) => {
+  const parsed = changePasswordSchema.safeParse(req.body);
+  if (!parsed.success) {
+    return res.status(400).json({ success: false, errors: parsed.error.issues });
+  }
+
+  await changePassword(
+    req.user!.id,
+    parsed.data.currentPassword,
+    parsed.data.newPassword,
+  );
+  return res.status(200).json({ success: true, message: "Password updated" });
 };
