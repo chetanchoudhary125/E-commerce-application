@@ -8,6 +8,12 @@ const server = app.listen(env.PORT, () => {
 
 function shutdown(signal: string) {
   console.log(`${signal} received, shutting down...`);
+  const forceExitTimer = setTimeout(() => {
+    console.error("Forced shutdown after timeout");
+    process.exit(1);
+  }, 10_000);
+  forceExitTimer.unref();
+
   server.close(async () => {
     await prisma.$disconnect();
     process.exit(0);

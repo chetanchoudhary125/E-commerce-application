@@ -99,7 +99,13 @@ export const createOrder = async (userId: string, address: ShippingAddress) => {
       },
     });
 
-    await tx.cartItem.deleteMany({ where: { cartId: cart.id } });
+    const deletedCartItems = await tx.cartItem.deleteMany({
+      where: { id: { in: cart.items.map((item) => item.id) } },
+    });
+
+    if (deletedCartItems.count !== cart.items.length) {
+      throw new AppError(409, "Cart changed during checkout, please try again");
+    }
 
     return newOrder;
   });
@@ -154,30 +160,40 @@ export const getOrderById = async (userId: string, orderId: string, isAdmin: boo
 
 export const cancelMyOrder = async (userId: string, orderId: string) => {
   return prisma.$transaction(async (tx) => {
-    const order = await tx.order.findUnique({
-      where: { id: orderId },
-      include: { items: true },
+    // Claim the status transition atomically before restoring stock to prevent double-restores
+    const claimed = await tx.order.updateMany({
+      where: {
+        id: orderId,
+        userId,
+        status: { in: ["PENDING", "CONFIRMED"] },
+      },
+      data: { status: "CANCELLED" },
     });
 
-    if (!order || order.userId !== userId) {
-      throw new AppError(404, "Order not found");
+    if (claimed.count === 0) {
+      const existing = await tx.order.findUnique({
+        where: { id: orderId },
+        select: { userId: true, status: true },
+      });
+
+      if (!existing || existing.userId !== userId) {
+        throw new AppError(404, "Order not found");
+      }
+
+      throw new AppError(400, `Order cannot be cancelled once ${existing.status.toLowerCase()}`);
     }
 
-    if (order.status !== "PENDING" && order.status !== "CONFIRMED") {
-      throw new AppError(400, `Order cannot be cancelled once ${order.status.toLowerCase()}`);
-    }
-
-    await restoreOrderStock(tx, order.items);
-
-    return tx.order.update({
+    const updatedOrder = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
-      data: { status: "CANCELLED" },
       include: {
         items: {
           include: { product: { select: orderProductSelect } },
         },
       },
     });
+
+    await restoreOrderStock(tx, updatedOrder.items);
+    return updatedOrder;
   });
 };
 
@@ -256,7 +272,7 @@ export const updateOrderStatus = async (orderId: string, status: OrderStatus) =>
   return prisma.$transaction(async (tx) => {
     const order = await tx.order.findUnique({
       where: { id: orderId },
-      include: { items: true },
+      select: { status: true },
     });
 
     if (!order) {
@@ -267,18 +283,28 @@ export const updateOrderStatus = async (orderId: string, status: OrderStatus) =>
       throw new AppError(400, `Cannot change order status from ${order.status} to ${status}`);
     }
 
-    if (status === "CANCELLED") {
-      await restoreOrderStock(tx, order.items);
+    const claimed = await tx.order.updateMany({
+      where: { id: orderId, status: order.status },
+      data: { status },
+    });
+
+    if (claimed.count === 0) {
+      throw new AppError(409, "Order status changed concurrently, please retry");
     }
 
-    return tx.order.update({
+    const updatedOrder = await tx.order.findUniqueOrThrow({
       where: { id: orderId },
-      data: { status },
       include: {
         items: {
           include: { product: { select: orderProductSelect } },
         },
       },
     });
+
+    if (status === "CANCELLED") {
+      await restoreOrderStock(tx, updatedOrder.items);
+    }
+
+    return updatedOrder;
   });
 };

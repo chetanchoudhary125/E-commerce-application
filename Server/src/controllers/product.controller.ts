@@ -20,11 +20,23 @@ const httpUrlSchema = z
     "Image URL must use http or https",
   );
 
+const PG_INT_MAX = 2_147_483_647;
+
+const optionalQueryString = z.preprocess(
+  (v) => (typeof v === "string" && v.trim() === "" ? undefined : v),
+  z.string().trim().min(1).max(100).optional(),
+);
+
+const optionalQueryBool = z.preprocess(
+  (v) => (v === "" ? undefined : v),
+  z.enum(["true", "false"]).optional(),
+);
+
 const productSchema = z.object({
   name: z.string().trim().min(2, "Name must be at least 2 characters").max(200),
   description: z.string().trim().min(10, "Description must be at least 10 characters").max(5000),
-  price: z.number().int().positive("Price must be a positive number, in paise"),
-  stock: z.number().int().min(0, "Stock cannot be negative"),
+  price: z.number().int().positive("Price must be a positive number, in paise").max(PG_INT_MAX),
+  stock: z.number().int().min(0, "Stock cannot be negative").max(PG_INT_MAX),
   images: z.array(httpUrlSchema).max(10).default([]),
   categoryId: z.string().trim().min(1, "categoryId is required"),
 });
@@ -37,14 +49,23 @@ const updateProductSchema = productSchema
   });
 
 const productQuerySchema = z.object({
-  categoryId: z.string().trim().min(1).optional(),
-  categorySlug: z.string().trim().min(1).optional(),
-  search: z.string().trim().min(1).optional(),
-  minPrice: z.coerce.number().int().min(0).optional(),
-  maxPrice: z.coerce.number().int().min(0).optional(),
-  inStock: z.enum(["true", "false"]).optional(),
-  sort: z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
-  isActive: z.enum(["true", "false"]).optional(),
+  categoryId: optionalQueryString,
+  categorySlug: optionalQueryString,
+  search: optionalQueryString,
+  minPrice: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(0).max(PG_INT_MAX).optional(),
+  ),
+  maxPrice: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.coerce.number().int().min(0).max(PG_INT_MAX).optional(),
+  ),
+  inStock: optionalQueryBool,
+  sort: z.preprocess(
+    (v) => (v === "" ? undefined : v),
+    z.enum(["newest", "price_asc", "price_desc"]).default("newest"),
+  ),
+  isActive: optionalQueryBool,
 });
 
 export const handleCreateProduct = async (req: Request, res: Response) => {
@@ -99,6 +120,7 @@ export const handleGetAdminProducts = async (req: Request, res: Response) => {
 
   return res.status(200).json({ success: true, ...result });
 };
+
 
 export const handleGetProductBySlug = async (req: Request, res: Response) => {
   const slug = getParam(req.params.slug, "product slug");

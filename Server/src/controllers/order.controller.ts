@@ -21,7 +21,12 @@ const checkoutSchema = z.object({
     .trim()
     .regex(/^\+?[0-9\s-]{10,15}$/, "Enter a valid phone number"),
   shippingLine1: z.string().trim().min(3, "Address is required").max(200),
-  shippingLine2: z.string().trim().max(200).optional(),
+  shippingLine2: z
+    .string()
+    .trim()
+    .max(200)
+    .optional()
+    .transform((v) => v || undefined),
   shippingCity: z.string().trim().min(2, "City is required").max(100),
   shippingState: z.string().trim().min(2, "State is required").max(100),
   shippingPincode: z
@@ -62,13 +67,13 @@ export const handleGetMyOrders = async (req: Request, res: Response) => {
 };
 
 export const handleGetOrderById = async (req: Request, res: Response) => {
-  const orderId = getParam(req.params.id, "order ID");
+  const orderId = getParam(req.params.orderId, "order ID");
   const order = await getOrderById(req.user!.id, orderId, req.user!.role === "ADMIN");
   return res.status(200).json({ success: true, order });
 };
 
 export const handleCancelMyOrder = async (req: Request, res: Response) => {
-  const orderId = getParam(req.params.id, "order ID");
+  const orderId = getParam(req.params.orderId, "order ID");
   const order = await cancelMyOrder(req.user!.id, orderId);
   return res.status(200).json({ success: true, message: "Order cancelled", order });
 };
@@ -78,7 +83,7 @@ export const handleGetAllOrders = async (req: Request, res: Response) => {
   const status = parseStatusFilter(req.query.status);
   const search =
     typeof req.query.search === "string" && req.query.search.trim()
-      ? req.query.search.trim()
+      ? req.query.search.trim().slice(0, 100)
       : undefined;
 
   const result = await getAllOrders(page, limit, { status, search });
@@ -91,7 +96,7 @@ export const handleGetOrderStats = async (_req: Request, res: Response) => {
 };
 
 export const handleUpdateOrderStatus = async (req: Request, res: Response) => {
-  const orderId = getParam(req.params.id, "order ID");
+  const orderId = getParam(req.params.orderId, "order ID");
 
   const parsed = updateStatusSchema.safeParse(req.body);
   if (!parsed.success) {

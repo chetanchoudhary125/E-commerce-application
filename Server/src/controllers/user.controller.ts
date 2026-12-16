@@ -18,7 +18,7 @@ export const handleGetAllUsers = async (req: Request, res: Response) => {
   const { page, limit } = parsePagination(req.query, 20);
   const search =
     typeof req.query.search === "string" && req.query.search.trim()
-      ? req.query.search.trim()
+      ? req.query.search.trim().slice(0, 100)
       : undefined;
 
   let role: Role | undefined;

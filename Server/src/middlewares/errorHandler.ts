@@ -22,11 +22,35 @@ export function errorHandler(
     });
   }
 
+  if (
+    typeof err === "object" &&
+    err !== null &&
+    "type" in err &&
+    err.type === "entity.too.large"
+  ) {
+    return res.status(413).json({
+      success: false,
+      message: "Request payload too large",
+    });
+  }
+
   if (err instanceof Prisma.PrismaClientKnownRequestError) {
     if (err.code === "P2002") {
       return res.status(409).json({
         success: false,
         message: "Resource already exists",
+      });
+    }
+    if (err.code === "P2003") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid resource reference",
+      });
+    }
+    if (err.code === "P2023") {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid identifier format",
       });
     }
     if (err.code === "P2025") {

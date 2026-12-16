@@ -122,46 +122,52 @@ export async function updateCartItem(userId: string, productId: string, quantity
     return removeCartItem(userId, productId);
   }
 
-  const userCart = await prisma.cart.findUnique({
-    where: { userId },
-    select: { id: true },
-  });
-
-  if (!userCart) {
-    throw new AppError(404, "Item not found in cart");
+  if (quantity > MAX_CART_ITEM_QUANTITY) {
+    throw new AppError(400, `Maximum ${MAX_CART_ITEM_QUANTITY} units per item allowed in cart`);
   }
 
-  const existing = await prisma.cartItem.findUnique({
-    where: {
-      cartId_productId: { cartId: userCart.id, productId },
-    },
-    include: {
-      product: { select: { isActive: true, stock: true } },
-    },
-  });
+  await prisma.$transaction(async (tx) => {
+    const userCart = await tx.cart.findUnique({
+      where: { userId },
+      select: { id: true },
+    });
 
-  if (!existing) {
-    throw new AppError(404, "Item not found in cart");
-  }
+    if (!userCart) {
+      throw new AppError(404, "Item not found in cart");
+    }
 
-  if (!existing.product.isActive) {
-    throw new AppError(400, "Product is no longer available");
-  }
+    const existing = await tx.cartItem.findUnique({
+      where: {
+        cartId_productId: { cartId: userCart.id, productId },
+      },
+      include: {
+        product: { select: { isActive: true, stock: true } },
+      },
+    });
 
-  if (quantity > existing.product.stock) {
-    throw new AppError(
-      400,
-      existing.product.stock === 0
-        ? "Product is out of stock"
-        : `Only ${existing.product.stock} item(s) available in stock`,
-    );
-  }
+    if (!existing) {
+      throw new AppError(404, "Item not found in cart");
+    }
 
-  await prisma.cartItem.update({
-    where: {
-      cartId_productId: { cartId: userCart.id, productId },
-    },
-    data: { quantity },
+    if (!existing.product.isActive) {
+      throw new AppError(400, "Product is no longer available");
+    }
+
+    if (quantity > existing.product.stock) {
+      throw new AppError(
+        400,
+        existing.product.stock === 0
+          ? "Product is out of stock"
+          : `Only ${existing.product.stock} item(s) available in stock`,
+      );
+    }
+
+    await tx.cartItem.update({
+      where: {
+        cartId_productId: { cartId: userCart.id, productId },
+      },
+      data: { quantity },
+    });
   });
 
   return getCart(userId);

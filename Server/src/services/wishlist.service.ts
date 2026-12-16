@@ -13,10 +13,8 @@ const wishlistProductSelect = {
 };
 
 export const getWishlist = async (userId: string) => {
-  return prisma.wishlist.upsert({
+  const wishlist = await prisma.wishlist.findUnique({
     where: { userId },
-    create: { userId },
-    update: {},
     include: {
       items: {
         orderBy: { createdAt: "desc" },
@@ -24,6 +22,12 @@ export const getWishlist = async (userId: string) => {
       },
     },
   });
+
+  if (!wishlist) {
+    return { id: null, userId, items: [] };
+  }
+
+  return wishlist;
 };
 
 export const addToWishlist = async (userId: string, productId: string) => {
