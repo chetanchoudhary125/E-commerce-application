@@ -99,10 +99,7 @@ async function seed() {
         "Hybrid active noise-cancelling over-ear headphones with 40mm dynamic drivers, multipoint Bluetooth 5.3, and 45-hour battery life.",
       price: 1499900,
       stock: 24,
-      images: [
-        "https://picsum.photos/seed/anc-headphones-1/800/800",
-        "https://picsum.photos/seed/anc-headphones-2/800/800",
-      ],
+      images: [],
       categorySlug: "audio-and-headphones",
     },
     {
@@ -112,10 +109,7 @@ async function seed() {
         "LDAC Hi-Res wireless earbuds with adaptive transparency mode, 6-mic call clarity, and Qi wireless charging case.",
       price: 699900,
       stock: 32,
-      images: [
-        "https://picsum.photos/seed/tws-earbuds-1/800/800",
-        "https://picsum.photos/seed/tws-earbuds-2/800/800",
-      ],
+      images: [],
       categorySlug: "audio-and-headphones",
     },
     {
@@ -125,10 +119,7 @@ async function seed() {
         "IP67 waterproof anodized aluminum portable speaker with dual passive radiators and 18-hour USB-C playback.",
       price: 449900,
       stock: 19,
-      images: [
-        "https://picsum.photos/seed/bt-speaker-1/800/800",
-        "https://picsum.photos/seed/bt-speaker-2/800/800",
-      ],
+      images: [],
       categorySlug: "audio-and-headphones",
     },
     {
@@ -138,10 +129,7 @@ async function seed() {
         "32-bit/384kHz ESS Sabre portable USB-C DAC and headphone amplifier with braided silver-plated cable.",
       price: 299900,
       stock: 14,
-      images: [
-        "https://picsum.photos/seed/portable-dac-1/800/800",
-        "https://picsum.photos/seed/portable-dac-2/800/800",
-      ],
+      images: [],
       categorySlug: "audio-and-headphones",
     },
 
@@ -153,10 +141,7 @@ async function seed() {
         "Gasket-mounted CNC aluminum 75% mechanical keyboard with hot-swappable tactile switches, PBT keycaps, and tri-mode wireless.",
       price: 899900,
       stock: 16,
-      images: [
-        "https://picsum.photos/seed/mech-kb-1/800/800",
-        "https://picsum.photos/seed/mech-kb-2/800/800",
-      ],
+      images: [],
       categorySlug: "keyboards-and-mice",
     },
     {
@@ -166,10 +151,7 @@ async function seed() {
         "8000 DPI track-on-glass optical sensor mouse with electromagnetic scroll wheel and 3-device Bluetooth switching.",
       price: 549900,
       stock: 28,
-      images: [
-        "https://picsum.photos/seed/ergo-mouse-1/800/800",
-        "https://picsum.photos/seed/ergo-mouse-2/800/800",
-      ],
+      images: [],
       categorySlug: "keyboards-and-mice",
     },
     {
@@ -179,10 +161,7 @@ async function seed() {
         "Double-sleeved paracord coiled mechanical keyboard cable with CNC detachable GX16 aviator connector.",
       price: 159900,
       stock: 0,
-      images: [
-        "https://picsum.photos/seed/aviator-cable-1/800/800",
-        "https://picsum.photos/seed/aviator-cable-2/800/800",
-      ],
+      images: [],
       categorySlug: "keyboards-and-mice",
     },
     {
@@ -192,10 +171,7 @@ async function seed() {
         "900x400mm anti-fray acoustic wool felt desk pad with stitched full-grain leather mouse zone.",
       price: 219900,
       stock: 35,
-      images: [
-        "https://picsum.photos/seed/desk-mat-1/800/800",
-        "https://picsum.photos/seed/desk-mat-2/800/800",
-      ],
+      images: [],
       categorySlug: "keyboards-and-mice",
     },
 
@@ -207,10 +183,7 @@ async function seed() {
         "Compact Gallium Nitride PD 3.0 charger with 3x USB-C and 1x USB-A ports capable of fast-charging two laptops simultaneously.",
       price: 399900,
       stock: 42,
-      images: [
-        "https://picsum.photos/seed/gan-charger-1/800/800",
-        "https://picsum.photos/seed/gan-charger-2/800/800",
-      ],
+      images: [],
       categorySlug: "charging-and-power",
     },
     {
@@ -220,10 +193,7 @@ async function seed() {
         "Weighted machined aluminum 15W Qi2 magnetic wireless dock for smartphone, smartwatch, and wireless earbuds.",
       price: 499900,
       stock: 20,
-      images: [
-        "https://picsum.photos/seed/magdock-1/800/800",
-        "https://picsum.photos/seed/magdock-2/800/800",
-      ],
+      images: [],
       categorySlug: "charging-and-power",
     },
     {
@@ -233,10 +203,7 @@ async function seed() {
         "Airline-safe 20,000mAh portable power bank with OLED wattage readout and 65W USB-C PD laptop output.",
       price: 349900,
       stock: 26,
-      images: [
-        "https://picsum.photos/seed/powerbank-1/800/800",
-        "https://picsum.photos/seed/powerbank-2/800/800",
-      ],
+      images: [],
       categorySlug: "charging-and-power",
     },
     {
@@ -246,10 +213,7 @@ async function seed() {
         "E-Marker chipped USB-C to USB-C cable rated for 240W Extended Power Range and tested for 30,000+ bends.",
       price: 89900,
       stock: 60,
-      images: [
-        "https://picsum.photos/seed/usbc-cable-1/800/800",
-        "https://picsum.photos/seed/usbc-cable-2/800/800",
-      ],
+      images: [],
       categorySlug: "charging-and-power",
     },
 
@@ -261,10 +225,7 @@ async function seed() {
         "Factory-calibrated 4K IPS panel with 99% DCI-P3 coverage, matte anti-glare coating, and 90W single-cable USB-C hub.",
       price: 3499900,
       stock: 9,
-      images: [
-        "https://picsum.photos/seed/4k-studio-monitor-1/800/800",
-        "https://picsum.photos/seed/4k-studio-monitor-2/800/800",
-      ],
+      images: [],
       categorySlug: "displays-and-hubs",
     },
     {
@@ -274,10 +235,7 @@ async function seed() {
         "Space-gray aluminum dongle featuring 4K@60Hz HDMI, Gigabit Ethernet, 100W PD pass-through, SD/microSD UHS-II, and 10Gbps USB-A.",
       price: 279900,
       stock: 38,
-      images: [
-        "https://picsum.photos/seed/usbc-hub-1/800/800",
-        "https://picsum.photos/seed/usbc-hub-2/800/800",
-      ],
+      images: [],
       categorySlug: "displays-and-hubs",
     },
     {
@@ -287,10 +245,7 @@ async function seed() {
         "Asymmetric optical desk light that illuminates your keyboard with zero screen glare and comes with a wireless rotary dimmer.",
       price: 329900,
       stock: 22,
-      images: [
-        "https://picsum.photos/seed/lightbar-1/800/800",
-        "https://picsum.photos/seed/lightbar-2/800/800",
-      ],
+      images: [ ],
       categorySlug: "displays-and-hubs",
     },
     {
@@ -300,10 +255,7 @@ async function seed() {
         "Foldable anodized aluminum riser with silicone grips supporting 13\" to 17\" laptops up to 8kg.",
       price: 249900,
       stock: 29,
-      images: [
-        "https://picsum.photos/seed/laptop-stand-1/800/800",
-        "https://picsum.photos/seed/laptop-stand-2/800/800",
-      ],
+      images: [],
       categorySlug: "displays-and-hubs",
     },
 
@@ -315,10 +267,7 @@ async function seed() {
         "Finned thermal aluminum M.2 NVMe USB 3.2 Gen 2 enclosure with silicone heat pad and write-protect switch.",
       price: 199900,
       stock: 31,
-      images: [
-        "https://picsum.photos/seed/ssd-enclosure-1/800/800",
-        "https://picsum.photos/seed/ssd-enclosure-2/800/800",
-      ],
+      images: [],
       categorySlug: "smart-gadgets-and-carry",
     },
     {
@@ -328,10 +277,7 @@ async function seed() {
         "1.6mm credit-card sized smart tracker compatible with Find My network, IP68 waterproof with 5-month wireless recharge.",
       price: 179900,
       stock: 44,
-      images: [
-        "https://picsum.photos/seed/wallet-tracker-1/800/800",
-        "https://picsum.photos/seed/wallet-tracker-2/800/800",
-      ],
+      images: [],
       categorySlug: "smart-gadgets-and-carry",
     },
     {
@@ -341,10 +287,7 @@ async function seed() {
         "Accordion-style weatherproof Cordura organizer for chargers, SSDs, dongles, SD cards, and cables with YKK AquaGuard zips.",
       price: 189900,
       stock: 27,
-      images: [
-        "https://picsum.photos/seed/tech-pouch-1/800/800",
-        "https://picsum.photos/seed/tech-pouch-2/800/800",
-      ],
+      images: [],
       categorySlug: "smart-gadgets-and-carry",
     },
     {
@@ -354,10 +297,7 @@ async function seed() {
         "100,000 RPM brushless motor rechargeable air duster with precision brush nozzles for keyboards, cameras, and PC fans.",
       price: 269900,
       stock: 18,
-      images: [
-        "https://picsum.photos/seed/air-duster-1/800/800",
-        "https://picsum.photos/seed/air-duster-2/800/800",
-      ],
+      images: [],
       categorySlug: "smart-gadgets-and-carry",
     },
   ];
