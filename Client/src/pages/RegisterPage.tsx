@@ -1,21 +1,9 @@
-import { useActionState, useId } from "react";
+import { useId, useState, type SubmitEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { AuthForm } from "../components/AuthForm";
 import { PasswordInput } from "../components/PasswordInput";
 import { useAuth } from "../hooks/useAuth";
 import { getAuthErrorMessage } from "../utils/getAuthErrorMessage";
-
-interface RegisterActionState {
-  error: string | null;
-  name: string;
-  email: string;
-}
-
-const INITIAL_STATE: RegisterActionState = {
-  error: null,
-  name: "",
-  email: "",
-};
 
 export function RegisterPage() {
   const { register } = useAuth();
@@ -23,30 +11,39 @@ export function RegisterPage() {
   const nameId = useId();
   const emailId = useId();
 
-  const [state, formAction, isPending] = useActionState(
-    async (_prevState: RegisterActionState, formData: FormData): Promise<RegisterActionState> => {
-      const name = String(formData.get("name") ?? "").trim();
-      const email = String(formData.get("email") ?? "").trim();
-      const password = String(formData.get("password") ?? "");
+  const [name, setName] = useState("");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-      if (name.length < 2) {
-        return { error: "Name must be at least 2 characters.", name, email };
-      }
+  async function handleSubmit(event: SubmitEvent<HTMLFormElement>) {
+    event.preventDefault();
+    setError(null);
 
-      if (password.length < 8) {
-        return { error: "Password must be at least 8 characters.", name, email };
-      }
+    const trimmedName = name.trim();
+    const trimmedEmail = email.trim();
 
-      try {
-        await register({ name, email, password });
-        navigate("/", { replace: true });
-        return { error: null, name, email };
-      } catch (error) {
-        return { error: getAuthErrorMessage(error), name, email };
-      }
-    },
-    INITIAL_STATE,
-  );
+    if (trimmedName.length < 2) {
+      setError("Name must be at least 2 characters.");
+      return;
+    }
+
+    if (password.length < 8) {
+      setError("Password must be at least 8 characters.");
+      return;
+    }
+
+    setIsSubmitting(true);
+    try {
+      await register({ name: trimmedName, email: trimmedEmail, password });
+      navigate("/", { replace: true });
+    } catch (requestError) {
+      setError(getAuthErrorMessage(requestError));
+    } finally {
+      setIsSubmitting(false);
+    }
+  }
 
   return (
     <AuthForm
@@ -54,9 +51,9 @@ export function RegisterPage() {
       subtitle="Sign up to start shopping and track your orders."
       submitLabel="Create account"
       pendingLabel="Creating account..."
-      isPending={isPending}
-      error={state.error}
-      action={formAction}
+      isSubmitting={isSubmitting}
+      error={error}
+      onSubmit={handleSubmit}
       footer={
         <>
           Already have an account?{" "}
@@ -78,7 +75,8 @@ export function RegisterPage() {
           placeholder="John Doe"
           minLength={2}
           maxLength={100}
-          defaultValue={state.name}
+          value={name}
+          onChange={(event) => setName(event.target.value)}
           required
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
         />
@@ -94,7 +92,8 @@ export function RegisterPage() {
           name="email"
           autoComplete="email"
           placeholder="you@example.com"
-          defaultValue={state.email}
+          value={email}
+          onChange={(event) => setEmail(event.target.value)}
           required
           className="w-full rounded-lg border border-slate-300 px-3 py-2.5 text-sm text-slate-900 placeholder:text-slate-400 outline-none transition focus:border-indigo-500 focus:ring-2 focus:ring-indigo-100"
         />
@@ -103,6 +102,8 @@ export function RegisterPage() {
       <PasswordInput
         label="Password"
         name="password"
+        value={password}
+        onChange={setPassword}
         autoComplete="new-password"
         placeholder="At least 8 characters"
         minLength={8}

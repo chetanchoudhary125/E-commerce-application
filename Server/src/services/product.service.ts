@@ -209,7 +209,7 @@ export const updateProduct = async (id: string, input: Partial<ProductInput>) =>
   });
 };
 
-export const deleteProduct = async (id: string) => {
+export const deleteProduct = async (id: string): Promise<{ softDeleted: boolean }> => {
   const product = await prisma.product.findUnique({ where: { id } });
   if (!product) {
     throw new AppError(404, "Product not found");
@@ -218,16 +218,19 @@ export const deleteProduct = async (id: string) => {
   const orderCount = await prisma.orderItem.count({ where: { productId: id } });
   if (orderCount > 0) {
     // Keep past order history intact by soft-deleting ordered products
-    await prisma.product.update({ where: { id }, data: { isActive: false } });
-    return;
+    if (product.isActive) {
+      await prisma.product.update({ where: { id }, data: { isActive: false } });
+    }
+    return { softDeleted: true };
   }
 
   try {
     await prisma.product.delete({ where: { id } });
+    return { softDeleted: false };
   } catch (error) {
     if (error instanceof Prisma.PrismaClientKnownRequestError && error.code === "P2003") {
       await prisma.product.update({ where: { id }, data: { isActive: false } });
-      return;
+      return { softDeleted: true };
     }
     throw error;
   }

@@ -3,6 +3,8 @@ import { useId, useState } from "react";
 interface PasswordInputProps {
   label: string;
   name: string;
+  value: string;
+  onChange: (value: string) => void;
   autoComplete: string;
   placeholder?: string;
   minLength?: number;
@@ -13,6 +15,8 @@ interface PasswordInputProps {
 export function PasswordInput({
   label,
   name,
+  value,
+  onChange,
   autoComplete,
   placeholder,
   minLength,
@@ -32,6 +36,8 @@ export function PasswordInput({
           id={inputId}
           type={isVisible ? "text" : "password"}
           name={name}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
           autoComplete={autoComplete}
           placeholder={placeholder}
           minLength={minLength}

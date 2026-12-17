@@ -23,6 +23,15 @@ export const authService = {
     return data.user;
   },
 
+  async updateProfile(name: string): Promise<AuthUser> {
+    const { data } = await axiosInstance.patch<CurrentUserResponse>("/auth/me", { name });
+    return data.user;
+  },
+
+  async changePassword(currentPassword: string, newPassword: string): Promise<void> {
+    await axiosInstance.patch("/auth/change-password", { currentPassword, newPassword });
+  },
+
   async logout(): Promise<void> {
     await axiosInstance.post("/auth/logout");
   },

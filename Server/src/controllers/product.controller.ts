@@ -142,6 +142,12 @@ export const handleUpdateProduct = async (req: Request, res: Response) => {
 
 export const handleDeleteProduct = async (req: Request, res: Response) => {
   const id = getParam(req.params.id, "product ID");
-  await deleteProduct(id);
-  return res.status(200).json({ success: true, message: "Product deleted" });
+  const { softDeleted } = await deleteProduct(id);
+  return res.status(200).json({
+    success: true,
+    softDeleted,
+    message: softDeleted
+      ? "Product has existing orders and was marked inactive instead of being permanently deleted"
+      : "Product deleted",
+  });
 };
